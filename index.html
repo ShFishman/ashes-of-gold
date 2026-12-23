@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ashes of Gold</title>
+<meta name="description" content="A first-person 3D anti-war game set in Jerusalem's Old City. Light the evening lamps, meet the neighbours, then watch what one shot does to a city. Or stop it.">
+<meta property="og:type" content="website"><meta property="og:title" content="Ashes of Gold"><meta property="og:description" content="A first-person 3D anti-war game set in Jerusalem's Old City. Light the evening lamps, meet the neighbours, then watch what one shot does to a city. Or stop it."><meta property="og:url" content="https://shfishman.github.io/ashes-of-gold/"><meta property="og:image" content="https://shfishman.github.io/ashes-of-gold/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0a08"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Frank;src:url(fonts/frank-ruhl-libre-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0-2FF,U+2000-22FF}
+@font-face{font-family:Frank;src:url(fonts/frank-ruhl-libre-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0-2FF,U+2000-22FF}
+@font-face{font-family:Frank;src:url(fonts/frank-ruhl-libre-hebrew-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+590-5FF}
+@font-face{font-family:Frank;src:url(fonts/frank-ruhl-libre-hebrew-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+590-5FF}
+@font-face{font-family:Amiri;src:url(fonts/amiri-arabic-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+600-6FF,U+FE70-FEFF}
+:root{--stone:#efe4cf;--gold:#e8b45a;--dim:#b9a98c;--ink:#0d0a08;--red:#d4553a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--ink);color:var(--stone);overflow:hidden;font:400 18px/1.45 Frank,Amiri,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,h3{font-family:Cinzel,serif;font-weight:700;line-height:1.05;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+/* in the world */
+#hud{position:fixed;inset:env(safe-area-inset-top,0px) 0 0 0;pointer-events:none;text-shadow:0 1px 0 #000c,1px 0 0 #0007,-1px 0 0 #0007}
+#play{position:absolute;inset:0;opacity:0;transition:opacity .5s}#play.on{opacity:1}
+#play:not(.nosky)>*{visibility:hidden}
+#goal{position:absolute;left:max(28px,env(safe-area-inset-left));top:26px;max-width:min(330px,calc(50vw - 160px));opacity:0;transition:opacity .5s;display:flex;gap:12px;align-items:baseline}
+#goal::before{content:"";flex:none;width:12px;height:12px;background:var(--gold);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.on#goal{opacity:1}
+#light{position:absolute;top:32px;left:50%;width:220px;margin-left:-110px;height:3px;background:#0007}
+#light i,#hp i,#hold i,#bar i{display:block;height:100%;background:linear-gradient(90deg,#c97a2c,#ffd98a);transform-origin:left;transition:transform .5s}
+#light::after{content:"The light of the city";display:block;text-align:center;font-size:14px;color:var(--stone);margin-top:8px}
+#hp{position:absolute;left:28px;bottom:34px;width:180px;height:4px;background:#0008;opacity:0;transition:opacity .6s}#hp.on{opacity:1}#hp i{background:var(--red)}
+#weapon{position:absolute;right:max(28px,env(safe-area-inset-right));bottom:26px;text-align:right}
+#weapon b{display:block;font-weight:400;font-size:16px;color:var(--dim)}#weapon span{font:700 27px/1.1 Cinzel,serif;font-variant-numeric:tabular-nums}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fffb;box-shadow:0 0 3px #000}
+#cross.gun{background:none;width:22px;height:22px;margin:-11px;border-radius:0;box-shadow:none;--g:linear-gradient(#fffd,#fffd);background:var(--g) 0 50%/6px 1.5px,var(--g) 100% 50%/6px 1.5px,var(--g) 50% 0/1.5px 6px,var(--g) 50% 100%/1.5px 6px;background-repeat:no-repeat;filter:drop-shadow(0 0 1px #000)}
+#cross.ads{background:none}#cross.hit::after,#cross.kill::after{content:"";position:absolute;inset:-4px;border:2px solid #fff;transform:rotate(45deg);animation:pop .25s forwards;border-radius:2px}#cross.kill::after{border-color:var(--red)}
+@keyframes pop{to{opacity:0;inset:-9px}}
+.dmg{position:absolute;left:50%;top:50%;width:0;height:0;animation:gone .9s forwards}.dmg::after{content:"";position:absolute;left:-60px;top:-190px;width:120px;height:26px;background:radial-gradient(60% 100% at 50% 100%,#d4553acc,transparent)}@keyframes gone{to{opacity:0}}
+#marker{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s}#marker.on{opacity:1}#marker::before{content:"";position:absolute;width:20px;height:20px;margin:-10px;background:var(--gold);clip-path:polygon(evenodd,50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 24%,24% 50%,50% 76%,76% 50%,50% 24%)}#marker span{position:absolute;top:13px;left:-40px;width:80px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);opacity:0;transition:opacity .15s;white-space:nowrap}#prompt.on{opacity:1}#prompt b,kbd{display:inline-block;min-width:28px;text-align:center;border:1px solid #fff8;border-radius:4px;padding:0 7px;margin-right:9px;font:700 16px/1.6 Cinzel,serif;background:#0006}
+#hold{position:absolute;left:50%;top:56%;width:200px;margin-left:-100px;height:4px;background:#0009;opacity:0}#hold.on{opacity:1}#hold i{background:linear-gradient(#fff,#fff) 0 0/0 100% no-repeat;transition:none}
+.mid{position:absolute;left:50%;transform:translateX(-50%);width:min(680px,86vw);text-align:center;opacity:0;transition:opacity .6s}.mid.on{opacity:1}
+#sub{bottom:9%;font-size:21px;line-height:1.4}#sub b{display:block;font-size:16px;color:var(--gold);font-weight:400}
+#toast{top:136px;font-size:18px}#hint{top:84px;font-size:18px;color:var(--stone);background:#0d0a08b8;padding:10px 18px;width:auto;max-width:86vw;border-radius:4px;text-shadow:none}
+#whisper{top:20%;font-size:clamp(20px,2.3vw,27px);line-height:1.35}
+#obit{top:66%;font-size:20px}
+#title{top:29%;margin-top:-60px;padding:60px 0;background:radial-gradient(closest-side,#0009,#0005 55%,#0000)}#sub span{background:#0009;padding:3px 9px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}#sub span:empty{padding:0}#whisper,#toast{background:radial-gradient(closest-side,#0008,#0004 60%,#0000);padding:14px 0;margin-top:-14px}#title i{font:400 24px Cinzel,serif;color:var(--gold)}#title h2{font-size:clamp(42px,min(7vw,14vh),92px);margin:6px 0 12px}#title p{font-size:21px;color:var(--stone)}
+#fact,#note{position:absolute;left:28px;bottom:84px;max-width:min(370px,70vw);opacity:0;transition:opacity .6s;background:#0d0a08c4;padding:16px 20px;border-radius:4px;text-shadow:none}#fact.on,#note.on{opacity:1}#fact b{display:block;font:700 20px/1.2 Cinzel,serif}#fact i{display:block;font-style:normal;color:var(--gold);margin:4px 0 6px;font-size:16px}
+#note{left:auto;right:28px;bottom:104px;background:#eadfc6f2;color:#2a2018;transform:rotate(-.8deg)}#note p{font-size:20px;line-height:1.4}#note i{display:block;font-style:normal;margin-top:8px;color:#6b5236}#note span{display:block;font-size:15px;color:#6b5236}
+#loss{position:absolute;left:6vw;bottom:19vh;opacity:0;transition:opacity 1s;max-width:80vw}#loss.on{opacity:1}#loss h3{font-size:clamp(30px,4.6vw,62px)}#loss p{color:var(--stone);margin-top:10px}#loss i{font-style:normal;color:var(--red);font-size:21px}
+#card{top:36%}#card b{font:700 26px Cinzel,serif}#card p{margin-top:10px;font-size:20px}
+#dead{position:absolute;inset:0;background:#050403;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity 1.6s;padding:24px}#dead.on{opacity:1}#dead h2{font-size:clamp(32px,5vw,60px);margin-bottom:14px}
+#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent min(38vh,38vw),#050403ee calc(min(38vh,38vw) + 3px))}#scope.on{display:block}#scope::before,#scope::after{content:"";position:absolute;background:#ff6a4acc;left:50%;top:50%}#scope::before{width:64px;height:1px;margin-left:-32px}#scope::after{height:64px;width:1px;margin-top:-32px}#scope span{position:absolute;left:calc(50% + 24px);top:calc(50% + 20px);font-variant-numeric:tabular-nums;color:#ff9a80}
+#sky{position:absolute;inset:0;display:none;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#e8e8e8;background:repeating-linear-gradient(#0000 0 2px,#0002 2px 4px)}#sky.on{display:block}#sky .n{position:absolute;right:30px;bottom:30px}#sky .alt{position:absolute;left:30px;top:28px}#sky .ppl{position:absolute;right:30px;top:28px}#sky .help{position:absolute;left:30px;bottom:30px}#sky .r{position:absolute;left:50%;top:50%;width:150px;height:110px;margin:-55px -75px;border:1px solid #fffa;clip-path:polygon(0 0,18% 0,18% 100%,0 100%,0 82%,100% 82%,100% 100%,82% 100%,82% 0,100% 0,100% 18%,0 18%)}#sky .r2{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;--g:linear-gradient(#fff,#fff);background:var(--g) 50%/18px 1px no-repeat,var(--g) 50%/1px 18px no-repeat}#sky .t{position:absolute;left:0;top:0}#sky .t::before{content:"";position:absolute;width:44px;height:44px;margin:-22px;border:1.5px solid #fff}#sky .t.done::before{border-style:dotted;opacity:.4}
+/* touch */
+#pad,.tb{display:none}.touch #pad.on{display:block;position:absolute;left:0;top:0}#pad::before{content:"";position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px solid #fff5}#pad i{position:absolute;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff4}
+.touch .tb{display:grid;place-items:center;position:absolute;width:62px;height:62px;border-radius:50%;background:#0d0a0899;border:1.5px solid #fff5;pointer-events:auto;font-size:14px;color:var(--stone);touch-action:none}.tb.dn{background:#e8b45a88}
+#bfire{right:calc(26px + env(safe-area-inset-right));bottom:96px;width:84px!important;height:84px!important}#buse{right:calc(124px + env(safe-area-inset-right));bottom:92px;width:72px!important;height:72px!important}#baim{right:calc(28px + env(safe-area-inset-right));bottom:196px}#bflag{right:calc(112px + env(safe-area-inset-right));bottom:180px}#bload{right:calc(212px + env(safe-area-inset-right));bottom:56px}#bduck{left:calc(24px + env(safe-area-inset-left));bottom:24px}#bpause{right:calc(20px + env(safe-area-inset-right));top:18px;width:50px!important;height:50px!important}
+body:not(.armed) .touch :is(#bfire,#baim,#bload,#bduck){display:none}body.noflag #bflag{display:none!important}.touch #weapon{pointer-events:auto;bottom:18px;padding:8px}.touch #hp{left:110px}.touch #fact{bottom:auto;top:92px}.touch #note{bottom:auto;top:92px}body.inmenu .touch{display:none}
+/* screens */
+.screen{position:fixed;inset:0;display:none;overflow:auto;scrollbar-width:thin;scrollbar-color:#ead9b855 transparent;padding:calc(max(5vh,28px) + env(safe-area-inset-top,0px)) max(7vw,24px) calc(max(5vh,28px) + env(safe-area-inset-bottom,0px));background:linear-gradient(90deg,#0d0a08e0,#0d0a0890 46%,#0d0a0820)}.screen.on{display:flex;flex-direction:column;justify-content:safe center}
+.screen>*{flex:none}.screen h1{font-size:clamp(40px,min(8.4vw,15vh),124px);letter-spacing:-.01em}.names{display:flex;gap:18px;font-size:27px;color:var(--gold);margin:14px 0 clamp(20px,4vh,40px)}
+.screen h2{font-size:clamp(34px,5vw,66px);margin-bottom:18px;max-width:14ch}.screen p{max-width:54ch}
+.list{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.list button{all:unset;cursor:pointer;font:400 clamp(20px,min(2.5vw,3.9vh),29px)/1.2 Frank,serif;padding:clamp(4px,1.1vh,9px) 0;color:var(--stone);transition:color .2s,padding .2s}.list button:is(:hover,:focus-visible){color:var(--gold);padding-left:14px}.list button:first-child{font-weight:700}.list small{display:block;font-size:16px;color:var(--dim);margin-top:3px}
+.list button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.foot{margin-top:clamp(20px,4vh,44px);font-size:16px;color:var(--dim)}
+#load{background:var(--ink);text-align:left}#load h1{font-size:clamp(36px,6vw,80px)}#load p{min-height:3em;margin:20px 0 26px;font-size:21px}#bar{width:min(440px,80vw);height:3px;background:#fff2}#load small{display:block;margin-top:12px;font-size:16px;color:var(--dim)}
+#over{background:#0d0a08d4}#over dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 34px;margin:26px 0;font-size:20px}#over dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}#over dt{color:var(--dim)}.tip{color:var(--gold)}#over .list{margin-top:26px}
+#pause,#settings,#about,#chapters{background:#0d0a08c9}
+#settings label{display:grid;grid-template-columns:210px minmax(120px,280px);gap:20px;align-items:center;padding:8px 0;max-width:540px}#settings input[type=range]{accent-color:var(--gold);width:100%}#settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}select{background:#1c1612;border:1px solid #fff3;border-radius:4px;padding:6px 10px}.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:20px 0 24px;max-width:540px;align-items:center}
+#about p+p{margin-top:14px}#about{justify-content:flex-start}#about .list{margin-top:26px}
+@media (max-width:760px),(max-height:480px){#goal{top:16px;left:16px;font-size:16px;max-width:36vw}#light{width:140px;margin-left:-70px;top:22px}#light::after{font-size:13px}#sub{font-size:18px;bottom:14%;width:min(520px,60vw)}#hint{font-size:16px;top:64px}.names{margin:8px 0 16px;font-size:22px}.list button{padding:6px 0;font-size:21px}.keys{display:none}.foot{margin-top:14px}#title h2{font-size:40px}#sky .ppl{top:52px}#settings label{grid-template-columns:130px 1fr;padding:5px 0}.screen.on{justify-content:safe center}}
+@media (max-width:480px) and (orientation:portrait){#goal{top:58px;max-width:calc(100vw - 112px)}#hint{top:104px}.touch #fact,.touch #note{top:104px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media (max-height:760px){.screen{padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}#menu h1{font-size:clamp(44px,10vh,72px)}#menu .names{margin:8px 0 14px}#menu .list button{padding-top:5px;padding-bottom:5px}}
+@media (max-height:480px){#menu .list{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:44px;row-gap:0}#menu h1{font-size:44px;line-height:1}}
+</style>
+</head>
+<body class="inmenu">
+<canvas id="c" tabindex="0" aria-label="The Old City of Jerusalem in 3D"></canvas>
+<div id="hud">
+  <div id="sky"><span class="alt"></span><span class="ppl"></span><span class="n"></span><span class="help"></span><div class="r"></div><div class="r2"></div><div class="t t0"></div><div class="t t1"></div><div class="t t2"></div><div class="t t3"></div></div>
+  <div id="play" class="nosky">
+    <div id="scope"><span></span></div><div id="light"><i></i></div><div id="goal"><span></span></div><div id="hp"><i></i></div><div id="cross"></div><div id="marker"><span></span></div><div id="prompt"><b>E</b><span></span></div><div id="hold"><i></i></div><div id="weapon"><b></b><span></span></div><div id="fact"><b></b><i></i><span></span></div><div id="note"><span></span><p></p><i></i></div>
+    <button class="tb" id="bfire">Fire</button><button class="tb" id="buse">Use</button><button class="tb" id="baim">Aim</button><button class="tb" id="bflag">Cloth</button><button class="tb" id="bload">Load</button><button class="tb" id="bduck">Duck</button><button class="tb" id="bpause">Menu</button>
+  </div>
+  <div id="pad"><i></i></div>
+  <div class="mid" id="toast"></div><div class="mid" id="hint"></div><div class="mid" id="whisper"></div><div class="mid" id="obit"></div><div class="mid" id="card"><b></b><p></p></div><div class="mid" id="title"><i></i><h2></h2><p></p></div><div id="loss"><i></i><h3></h3><p></p></div><div class="mid" id="sub" aria-live="polite"><b></b><span></span></div>
+  <div id="dead"><h2>Your lamp goes out</h2><p>In a war you would not get another turn. This is a game, so you do.</p></div>
+</div>
+<section class="screen on" id="load"><h1>Ashes of Gold</h1><p></p><div id="bar"><i style="transform:scaleX(0)"></i></div><small>Opening the gates</small></section>
+<section class="screen" id="menu"><h1>Ashes<br>of Gold</h1><div class="names"><span lang="he" dir="rtl">אור</span><span lang="ar" dir="rtl">نور</span><span>light</span></div>
+  <div class="list"><button data-act="play">Light the lamps</button><button data-act="walk">Peaceful walk</button><button data-act="chapters">Chapters</button><button data-act="sandbox">The empty city</button><button data-act="settings">Settings</button><button data-act="about">Why this game</button></div>
+  <p class="foot">Contains war violence. Best with headphones.</p></section>
+<section class="screen" id="chapters"><h2>Chapters</h2><div class="list"><button data-ch="1">I. Seventy Names<small>An ordinary evening</small></button><button data-ch="2">II. One Shot<small>Two gangs, one street, and you in the middle</small></button><button data-ch="3">III. Precise<small>They hand you bigger weapons</small></button><button data-ch="4">IV. Total War<small>Tanks, jets, and the landmarks</small></button><button data-ch="5">V. Winning<small>What is left</small></button><button data-act="menu">Back</button></div></section>
+<section class="screen" id="pause"><h2>Ceasefire</h2><div class="list"><button data-act="resume">Continue</button><button data-act="fix" id="pfix" hidden>Rebuild the city</button><button data-act="settings">Settings</button><button data-act="menu">Leave to the menu</button></div></section>
+<section class="screen" id="settings"><h2>Settings</h2><label>Picture quality<select data-set="tier"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Look speed<input type="range" min=".3" max="2.5" step=".05" data-set="sens"></label><label>Invert vertical look<input type="checkbox" data-set="invert"></label><label>Narration subtitles<input type="checkbox" data-set="subs"></label><label>Overall volume<input type="range" min="0" max="1" step=".02" data-set="master"></label><label>Music<input type="range" min="0" max="1" step=".02" data-set="music"></label><label>Effects<input type="range" min="0" max="1.4" step=".02" data-set="sfx"></label><label>Narration volume<input type="range" min="0" max="1.4" step=".02" data-set="voice"></label>
+  <div class="keys"><kbd>W A S D</kbd><span>Walk. Shift runs, C crouches, Space jumps</span><kbd>E</kbd><span>Light a lamp, talk, pick up</span><kbd>F</kbd><span>Raise the white cloth</span><kbd>1 2 3</kbd><span>Change weapon. R reloads</span><kbd>P</kbd><span>Pause</span></div><div class="list"><button data-act="back">Done</button></div></section>
+<section class="screen" id="about"><h2>Why this game</h2><p>War games usually ask how well you can fight. This one asks what is left when you are done.</p><p>You are the lamplighter of the Old City. Your parents called you Or and Noor. Both words mean light. You serve every quarter, and every quarter knows you.</p><p>The two gangs in this story are invented. They have no nation, no faith and no cause worth naming. The neighbours they hurt are Jewish, Muslim, Christian and Armenian, and visitors from everywhere. The holy places of all of them fall in the same night, because that is how bombs work.</p><p>Children in this game are never harmed. In real wars they are, every day. If this story moves you, talk to someone from “the other side”, and support the people, on every side, who are doing the slow work of peace.</p><p>There is an ending where nobody is hurt. It is harder to find than a rifle. That is on purpose.</p><p class="foot">The city is a shortened, dramatised model of the real one. Built with three.js and Blender. People based on open MakeHuman assets.</p><div class="list"><button data-act="back">Back</button></div></section>
+<section class="screen" id="over"><h2></h2><p class="lead"></p><dl></dl><p class="tip"></p><div class="list"><button data-act="rebuild" id="rebuild">Put every stone back</button><button data-act="again">Stand between them</button><button data-act="menu">Return to the menu</button></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

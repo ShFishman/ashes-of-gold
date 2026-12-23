@@ -1,0 +1,29 @@
+// The people: 15 bodies, three levels of detail, thousands of steps.
+import { THREE, U, clamp, lerp } from './engine.js';
+import { getGeo, getJSON } from './world.js';
+import { bake, CLIPS, CN, CI, NF, ONCE, STRIDE, Rig } from './anim.js';
+import { charMat, charDepth } from './materials.js';
+export { CLIPS, CI, STRIDE, Rig };
+export class Crowd {
+  constructor(eng) { this.eng = eng; this.agents = []; }
+  async load(tick) {
+    const [b, j] = await Promise.all([getGeo('chars.geo.gz'), getJSON('chars.json')]); tick('Waking the city', 6); this.names = Object.keys(j).filter(n => !/^vm/.test(n)); this.vm = {}; for (const n of ['vmgrip', 'vmopen']) if (j[n]) this.vm[n] = this.geo(b, j[n].lods[0]); const Js = this.names.map(n => j[n].J); const bk = bake(Js); this.per = bk.per; U.uBones.value = bk.tex; this.T = {}; const a2c = this.eng.q.msaa > 0;
+    this.names.forEach((n, ti) => { const r = new Rig(j[n].J), m = r.J[4].clone().add(new THREE.Vector3(0, -.315 * r.u, 1.39 * r.u)), u = { uHead: { value: r.J[4].clone() }, uMouth: { value: m } }; const mat = charMat(u, a2c), dm = charDepth(u); this.T[n] = { ti, base: ti * bk.per, J: j[n].J, u, h: r.J[4].y + 1.55 * r.u, eye: r.J[4].y + .31 * r.u, lods: j[n].lods.map((l, k) => this.mk(b, l, mat, dm, [26, 64, 150][k], k)) }; });
+  }
+  geo(b, l) { const n = l.nv, i16 = new Int16Array(b, l.v, n * 14), i8 = new Int8Array(b, l.v, n * 28), u8 = new Uint8Array(b, l.v, n * 28), P = new Float32Array(n * 3), N = new Int8Array(n * 4), S = new Uint8Array(n * 4), C = new Uint8Array(n * 4), B = new Uint8Array(n * 4), W = new Uint8Array(n * 4), UV = new Int16Array(n * 2); for (let i = 0; i < n; i++) { const a = i * 14, c = i * 28; for (let k = 0; k < 3; k++) { P[i * 3 + k] = i16[a + k] * l.sc; N[i * 4 + k] = i8[c + 8 + k]; } N[i * 4 + 3] = i8[c + 11]; S[i * 4] = i16[a + 3]; for (let k = 0; k < 4; k++) { C[i * 4 + k] = u8[c + 12 + k]; B[i * 4 + k] = u8[c + 16 + k]; W[i * 4 + k] = u8[c + 20 + k]; } UV[i * 2] = i16[a + 12]; UV[i * 2 + 1] = i16[a + 13]; }
+    const g = new THREE.InstancedBufferGeometry(), ib = new THREE.InterleavedBuffer(N, 4); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 0, true)); g.setAttribute('aL', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('aS', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(S, 4), 1, 0)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4)); g.setAttribute('aW', new THREE.BufferAttribute(W, 4, true)); g.setAttribute('aUV', new THREE.BufferAttribute(UV, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, l.i, l.ni), 1)); return g; }
+  mk(b, l, mat, dm, cap, lod) { const g = this.geo(b, l), A = {}; for (const k of ['iA', 'iF', 'iC', 'iD', 'iG']) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.customDepthMaterial = dm; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; this.eng.scene.add(m); return { m, A, cap, n: 0 }; }
+  add(type, pos, o = {}) { const a = { type, pos: pos.clone(), yaw: 0, clip: 'idle', t: Math.random() * 9, sp: .93 + Math.random() * .14, pc: null, pf: 0, bw: 0, ca: [1, 1, 1], cb: [1, 1, 1], skin: Math.random() * .35, s: .95 + Math.random() * .09, hy: 0, hp: 0, thy: 0, thp: 0, talk: 0, vis: true, alive: true, ...o }; this.agents.push(a); return a; }
+  remove(a) { const i = this.agents.indexOf(a); if (i >= 0) this.agents.splice(i, 1); }
+  play(a, clip, bl = .22) { if (a.clip === clip) return; a.pf = this.frame(a); a.pc = a.clip; a.bw = 1; a.bl = 1 / bl; a.clip = clip; if (ONCE.has(clip)) a.t = 0; }
+  frame(a) { const T = this.T[a.type], c = CLIPS[a.clip]; let p = a.t / c[0]; if (ONCE.has(a.clip)) p = Math.min(p, .999) * (NF - 1); else p = (p % 1 + 1) % 1 * NF; return T.base + CI[a.clip] * NF + Math.floor(p); }
+  update(dt, cam) {
+    for (const n of this.names) for (const l of this.T[n].lods) l.n = 0; const q = this.eng.q.prop, cp = cam.position, f = cam.getWorldDirection(this._f ||= new THREE.Vector3()), k0 = this.lod0 || 13 * Math.min(1.3, q), k1 = this.lod1 || 42 * q, fk = 68 / (cam.fov || 68);
+    for (const a of this.agents) {
+      a.t += dt * a.sp * (a.rate ?? 1); if (a.bw > 0) a.bw = Math.max(0, a.bw - dt * a.bl); const e = Math.min(1, dt * 6); a.hy += (a.thy - a.hy) * e; a.hp += (a.thp - a.hp) * e; if (!a.vis) continue;
+      const dx = a.pos.x - cp.x, dy = a.pos.y + 1 - cp.y, dz = a.pos.z - cp.z, d = Math.hypot(dx, dy, dz) / fk; if (d > 260) continue; const along = dx * f.x + dy * f.y + dz * f.z; if (d > 14 && along < d * .25) continue; const T = this.T[a.type]; let L = d < k0 ? 0 : d < k1 ? 1 : 2; while (L < 2 && T.lods[L].n >= T.lods[L].cap) L++; const l = T.lods[L]; if (l.n >= l.cap) continue; const i = l.n++, A = l.A, c = CLIPS[a.clip], cb = T.base + CI[a.clip] * NF; let f0, f1, u; if (ONCE.has(a.clip)) { const p = Math.min(a.t / c[0], 1) * (NF - 1); f0 = Math.min(p | 0, NF - 1); f1 = Math.min(f0 + 1, NF - 1); u = p - f0; } else { const p = ((a.t / c[0]) % 1 + 1) % 1 * NF; f0 = (p | 0) % NF; f1 = (f0 + 1) % NF; u = p - (p | 0); }
+      A.iA.setXYZW(i, a.pos.x, a.pos.y, a.pos.z, a.yaw); A.iF.setXYZW(i, cb + f0, cb + f1, u, a.bw > 0 ? a.bw * a.bw * (3 - 2 * a.bw) : 0); A.iC.setXYZW(i, a.ca[0], a.ca[1], a.ca[2], a.s); A.iD.setXYZW(i, a.cb[0], a.cb[1], a.cb[2], a.skin); const j = a.talk > 0 ? Math.max(0, Math.sin(a.t * 13) * .6 + Math.sin(a.t * 21.7) * .5) * a.talk : 0; A.iG.setXYZW(i, a.hy, a.hp, j, a.pf);
+    }
+    for (const n of this.names) for (const l of this.T[n].lods) { l.m.visible = l.n > 0; l.m.geometry.instanceCount = l.n; if (l.n) for (const k in l.A) { l.A[k].clearUpdateRanges(); l.A[k].addUpdateRange(0, l.n * 4); l.A[k].needsUpdate = true; } }
+  }
+}
